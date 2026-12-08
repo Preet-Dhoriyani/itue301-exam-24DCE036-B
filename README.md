@@ -55,7 +55,8 @@ npm run dev
 | After `React.lazy` | — | — | — |
 
 ## Task 3: Richardson Maturity Model Level
-*(To be completed in Task 3)*
+
+The MediSlot REST API reaches **Level 2 (HTTP Verbs and Status Codes)** of the Richardson Maturity Model: it organizes endpoints around distinct resource URIs (`/api/v1/doctors`, `/api/v1/appointments`) and applies proper HTTP verbs (`GET`, `POST`, `PATCH`) with semantic status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not reach Level 3 because JSON responses do not embed HATEOAS hypermedia control links.
 
 ## Task 5: Cache Response-Time Evidence & Scaling Analysis
 *(To be completed in Task 5)*
