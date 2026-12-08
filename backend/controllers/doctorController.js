@@ -1,13 +1,24 @@
 const Doctor = require('../models/Doctor');
+const { cache, DOCTORS_CACHE_KEY } = require('../utils/cache');
 
 const getDoctors = async (req, res, next) => {
   try {
-    const doctors = await Doctor.find().sort({ name: 1 });
-    return res.status(200).json({
+    const cachedPayload = cache.get(DOCTORS_CACHE_KEY);
+    if (cachedPayload) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json(cachedPayload);
+    }
+
+    const doctors = await Doctor.find().sort({ name: 1 }).lean();
+    const payload = {
       success: true,
       count: doctors.length,
       doctors,
-    });
+    };
+
+    cache.set(DOCTORS_CACHE_KEY, payload);
+    res.set('X-Cache', 'MISS');
+    return res.status(200).json(payload);
   } catch (err) {
     next(err);
   }
@@ -25,6 +36,9 @@ const toggleDoctorAvailability = async (req, res, next) => {
 
     doctor.isAvailable = !doctor.isAvailable;
     await doctor.save();
+
+    // Invalidate doctors cache so next GET /api/v1/doctors is a MISS with updated availability
+    cache.del(DOCTORS_CACHE_KEY);
 
     return res.status(200).json({
       success: true,

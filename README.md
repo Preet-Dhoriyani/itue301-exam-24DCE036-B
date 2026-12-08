@@ -60,4 +60,19 @@ npm run dev
 The MediSlot REST API reaches **Level 2 (HTTP Verbs and Status Codes)** of the Richardson Maturity Model: it organizes endpoints around distinct resource URIs (`/api/v1/doctors`, `/api/v1/appointments`) and applies proper HTTP verbs (`GET`, `POST`, `PATCH`) with semantic status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not reach Level 3 because JSON responses do not embed HATEOAS hypermedia control links.
 
 ## Task 5: Cache Response-Time Evidence & Scaling Analysis
-*(To be completed in Task 5)*
+
+### (b) Response-Time Evidence (`GET /api/v1/doctors`)
+*(Record 3 `MISS` and 3 `HIT` response times from Postman and fill in below)*
+
+| Attempt | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
+| :--- | :--- | :--- |
+| 1 | — | — |
+| 2 | — | — |
+| 3 | — | — |
+| **Average** | **— ms** | **— ms** |
+
+*(Add one sentence interpreting the difference once measured.)*
+
+### (d) Scaling Analysis (3 Backend Instances Behind a Load Balancer)
+
+Running 3 instances behind a load balancer breaks all three in-process mechanisms because they rely on local instance state rather than stateless design. Each instance's `node-cache` holds an independent copy, so a `PATCH /api/v1/doctors/:id` invalidation on one instance leaves stale data on the other two—replace it with a shared **Redis** cache. Similarly, the in-process `EventEmitter` runs reminders only inside the originating process and loses pending jobs on a crash, so replace it with a durable message queue (**BullMQ/Redis** or **RabbitMQ**) consumed by background workers. For simultaneous bookings hitting two instances at once, `findOne` followed by `create` suffers a TOCTOU race condition; enforce atomicity at the database layer using a **MongoDB partial unique compound index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` (for non-cancelled statuses) so all instances stay completely stateless.

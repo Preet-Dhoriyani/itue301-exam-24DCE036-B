@@ -11,6 +11,9 @@ const authRoutes = require('./routes/authRoutes');
 const doctorRoutes = require('./routes/doctorRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 
+// Register event listeners once at server start
+require('./listeners/reminderListener');
+
 const app = express();
 
 // Core middleware

@@ -1,5 +1,6 @@
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
+const appointmentEvents = require('../events/appointmentEvents');
 
 const STATUS_FLOW = ['booked', 'checked-in', 'in-consultation', 'completed'];
 
@@ -66,6 +67,14 @@ const createAppointment = async (req, res, next) => {
     });
 
     const populated = await appointment.populate('doctorId', 'name specialization');
+
+    // Emit async reminder event without blocking the 201 HTTP response
+    appointmentEvents.emit('appointment:booked', {
+      appointmentNo: appointment.appointmentNo,
+      doctorName: doctor.name,
+      date: normalizedDate.toISOString().split('T')[0],
+      timeSlot: appointment.timeSlot,
+    });
 
     return res.status(201).json({
       success: true,
