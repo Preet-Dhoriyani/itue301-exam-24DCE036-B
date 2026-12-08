@@ -6,22 +6,14 @@ const register = async (req, res, next) => {
   try {
     const { name, email, password, phone } = req.body || {};
 
-    if (!name || !email || !password || !phone) {
+    if (!password || String(password).length < 6) {
       return res.status(400).json({
         success: false,
-        message: 'Name, email, password, and phone are required.',
+        message: 'Password is required and must be at least 6 characters.',
       });
     }
 
-    const existing = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: 'Email is already registered.',
-      });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(String(password), 10);
 
     // Explicitly enforce role: 'patient' regardless of client payload
     const user = await User.create({
@@ -66,7 +58,9 @@ const login = async (req, res, next) => {
       });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
+    const user = await User.findOne({ email: String(email).toLowerCase().trim() }).select(
+      '+password'
+    );
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -74,7 +68,7 @@ const login = async (req, res, next) => {
       });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = await bcrypt.compare(String(password), user.password);
     if (!isMatch) {
       return res.status(401).json({
         success: false,
