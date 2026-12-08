@@ -1,0 +1,71 @@
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+
+export default function NavBar() {
+  const { user, token, role, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  return (
+    <header className="navbar">
+      <div className="navbar-inner">
+        <Link to={token ? '/my-appointments' : '/'} className="brand">
+          <span className="brand-dot" />
+          <span>MediSlot</span>
+        </Link>
+
+        <nav className="nav-links" aria-label="Primary navigation">
+          {!token ? (
+            <Link
+              to="/"
+              className={location.pathname === '/' ? 'nav-link active' : 'nav-link'}
+            >
+              Login
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/book"
+                className={location.pathname === '/book' ? 'nav-link active' : 'nav-link'}
+              >
+                Book Appointment
+              </Link>
+              <Link
+                to="/my-appointments"
+                className={
+                  location.pathname === '/my-appointments' ? 'nav-link active' : 'nav-link'
+                }
+              >
+                My Appointments
+              </Link>
+              {role === 'doctor' && (
+                <Link
+                  to="/doctor"
+                  className={location.pathname === '/doctor' ? 'nav-link active' : 'nav-link'}
+                >
+                  Doctor Panel
+                </Link>
+              )}
+            </>
+          )}
+        </nav>
+
+        {token && (
+          <div className="nav-user">
+            <span className="user-badge">
+              {user?.name || 'User'} ({role})
+            </span>
+            <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
+              Logout
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
