@@ -15,7 +15,15 @@ export default function NavBar() {
     <header className="navbar">
       <div className="navbar-inner">
         <Link
-          to={token ? (role === 'doctor' ? '/doctor' : '/my-appointments') : '/'}
+          to={
+            token
+              ? role === 'doctor'
+                ? '/doctor'
+                : role === 'admin'
+                  ? '/admin'
+                  : '/my-appointments'
+              : '/'
+          }
           className="brand"
         >
           <span className="brand-dot" />
@@ -56,6 +64,14 @@ export default function NavBar() {
                   className={location.pathname === '/doctor' ? 'nav-link active' : 'nav-link'}
                 >
                   Doctor Panel
+                </Link>
+              )}
+              {role === 'admin' && (
+                <Link
+                  to="/admin"
+                  className={location.pathname === '/admin' ? 'nav-link active' : 'nav-link'}
+                >
+                  Admin Panel
                 </Link>
               )}
             </>

@@ -1,5 +1,6 @@
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const appointmentEvents = require('../events/appointmentEvents');
 
 const STATUS_FLOW = ['booked', 'checked-in', 'in-consultation', 'completed'];
@@ -80,6 +81,36 @@ const createAppointment = async (req, res, next) => {
       success: true,
       message: 'Appointment booked successfully.',
       appointment: populated,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getAllAppointments = async (req, res, next) => {
+  try {
+    const filter = {};
+
+    // If a doctor is logged in, scope to that doctor's own appointments
+    if (req.user?.role === 'doctor') {
+      const doctorUser = await User.findById(req.user.id).select('name');
+      if (doctorUser) {
+        const matchedDoctor = await Doctor.findOne({ name: doctorUser.name });
+        if (matchedDoctor) {
+          filter.doctorId = matchedDoctor._id;
+        }
+      }
+    }
+
+    const appointments = await Appointment.find(filter)
+      .sort({ date: -1, createdAt: -1 })
+      .populate('doctorId', 'name specialization')
+      .populate('patientId', 'name email phone');
+
+    return res.status(200).json({
+      success: true,
+      count: appointments.length,
+      appointments,
     });
   } catch (err) {
     next(err);
@@ -172,7 +203,10 @@ const updateAppointmentStatus = async (req, res, next) => {
     appointment.status = nextStatus;
     await appointment.save();
 
-    const populated = await appointment.populate('doctorId', 'name specialization');
+    const populated = await appointment.populate([
+      { path: 'doctorId', select: 'name specialization' },
+      { path: 'patientId', select: 'name email phone' },
+    ]);
 
     return res.status(200).json({
       success: true,
@@ -186,6 +220,7 @@ const updateAppointmentStatus = async (req, res, next) => {
 
 module.exports = {
   createAppointment,
+  getAllAppointments,
   getMyAppointments,
   cancelAppointment,
   updateAppointmentStatus,

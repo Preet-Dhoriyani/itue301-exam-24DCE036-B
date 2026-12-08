@@ -7,6 +7,7 @@ import BookAppointmentPage from './pages/BookAppointmentPage.jsx';
 import MyAppointmentsPage from './pages/MyAppointmentsPage.jsx';
 
 const DoctorPanel = lazy(() => import('./pages/DoctorPanel.jsx'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel.jsx'));
 
 export default function App() {
   return (
@@ -41,6 +42,20 @@ export default function App() {
                   }
                 >
                   <DoctorPanel />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <Suspense
+                  fallback={
+                    <div className="loading-state">Loading admin tools...</div>
+                  }
+                >
+                  <AdminPanel />
                 </Suspense>
               </ProtectedRoute>
             }

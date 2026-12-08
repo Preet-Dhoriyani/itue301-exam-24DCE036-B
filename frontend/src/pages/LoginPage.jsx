@@ -8,15 +8,20 @@ export default function LoginPage() {
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login');
+  const [accountType, setAccountType] = useState('patient');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [specialization, setSpecialization] = useState('');
+  const [consultationFee, setConsultationFee] = useState('500');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   if (token) {
-    return <Navigate to={role === 'doctor' ? '/doctor' : '/my-appointments'} replace />;
+    const target =
+      role === 'doctor' ? '/doctor' : role === 'admin' ? '/admin' : '/my-appointments';
+    return <Navigate to={target} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -25,17 +30,30 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const endpoint =
-        mode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register';
-      const payload =
-        mode === 'login'
-          ? { email: email.trim(), password }
-          : {
-              name: name.trim(),
-              email: email.trim(),
-              password,
-              phone: phone.trim(),
-            };
+      let endpoint = '/api/v1/auth/login';
+      let payload = { email: email.trim(), password };
+
+      if (mode === 'register') {
+        if (accountType === 'doctor') {
+          endpoint = '/api/v1/auth/register-doctor';
+          payload = {
+            name: name.trim(),
+            email: email.trim(),
+            password,
+            phone: phone.trim(),
+            specialization: specialization.trim(),
+            consultationFee: Number(consultationFee),
+          };
+        } else {
+          endpoint = '/api/v1/auth/register';
+          payload = {
+            name: name.trim(),
+            email: email.trim(),
+            password,
+            phone: phone.trim(),
+          };
+        }
+      }
 
       const res = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: 'POST',
@@ -54,7 +72,13 @@ export default function LoginPage() {
         role: data.user.role,
       });
 
-      navigate(data.user.role === 'doctor' ? '/doctor' : '/my-appointments');
+      const target =
+        data.user.role === 'doctor'
+          ? '/doctor'
+          : data.user.role === 'admin'
+            ? '/admin'
+            : '/my-appointments';
+      navigate(target);
     } catch (err) {
       setError(err.message || 'Unable to authenticate. Please try again.');
     } finally {
@@ -70,7 +94,7 @@ export default function LoginPage() {
           <p className="page-subtitle">
             {mode === 'login'
               ? 'Sign in to book and manage your appointments'
-              : 'Create a patient account'}
+              : `Create a ${accountType} account`}
           </p>
         </div>
       </div>
@@ -102,17 +126,33 @@ export default function LoginPage() {
 
       <form className="form-grid" onSubmit={handleSubmit}>
         {mode === 'register' && (
-          <div className="form-field">
-            <label htmlFor="auth-name">Full Name</label>
-            <input
-              id="auth-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Aarav Patel"
-              required
-            />
-          </div>
+          <>
+            <div className="form-field">
+              <label htmlFor="auth-account-type">Register As</label>
+              <select
+                id="auth-account-type"
+                value={accountType}
+                onChange={(e) => setAccountType(e.target.value)}
+              >
+                <option value="patient">Patient</option>
+                <option value="doctor">Doctor</option>
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="auth-name">Full Name</label>
+              <input
+                id="auth-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={
+                  accountType === 'doctor' ? 'e.g. Dr. Priya Patel' : 'e.g. Aarav Patel'
+                }
+                required
+              />
+            </div>
+          </>
         )}
 
         <div className="form-field">
@@ -122,7 +162,7 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="patient@medislot.com"
+            placeholder="user@medislot.com"
             required
           />
         </div>
@@ -134,7 +174,7 @@ export default function LoginPage() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter password"
+            placeholder="Enter password (min 6 chars)"
             required
           />
         </div>
@@ -153,12 +193,43 @@ export default function LoginPage() {
           </div>
         )}
 
+        {mode === 'register' && accountType === 'doctor' && (
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="auth-specialization">Specialization</label>
+              <input
+                id="auth-specialization"
+                type="text"
+                value={specialization}
+                onChange={(e) => setSpecialization(e.target.value)}
+                placeholder="e.g. Neurology"
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="auth-fee">Consultation Fee (₹100–₹5000)</label>
+              <input
+                id="auth-fee"
+                type="number"
+                min={100}
+                max={5000}
+                value={consultationFee}
+                onChange={(e) => setConsultationFee(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+        )}
+
         <button type="submit" className="btn btn-primary" disabled={loading}>
           {loading
             ? 'Please wait...'
             : mode === 'login'
               ? 'Sign In'
-              : 'Create Patient Account'}
+              : accountType === 'doctor'
+                ? 'Create Doctor Account'
+                : 'Create Patient Account'}
         </button>
       </form>
     </section>
