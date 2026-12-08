@@ -47,12 +47,13 @@ npm run dev
 ---
 
 ## Task 2: Lazy Loading Bundle Size Measurement
-*(To be populated after implementing and building Task 2)*
 
 | Build Stage | Main JS Bundle File | Main JS Bundle Size | DoctorPanel Chunk Size |
 | :--- | :--- | :--- | :--- |
-| Before `React.lazy` | — | — | — |
-| After `React.lazy` | — | — | — |
+| Before `React.lazy` | `dist/assets/index-BkYdUh97.js` | 174.99 kB (56.46 kB gzip) | — (bundled in main) |
+| After `React.lazy` | `dist/assets/index-CN89qceu.js` | 178.59 kB (57.57 kB gzip) | `dist/assets/DoctorPanel-CRjEx_Lb.js` — 0.53 kB (0.31 kB gzip) |
+
+> Note: `DoctorPanel` (`0.53 kB`) was split into its own on-demand chunk (`DoctorPanel-CRjEx_Lb.js`) loaded only when navigating to `/doctor`; the main bundle reflects the additional Task 2 API fetch and client-side filter code added alongside lazy loading.
 
 ## Task 3: Richardson Maturity Model Level
 

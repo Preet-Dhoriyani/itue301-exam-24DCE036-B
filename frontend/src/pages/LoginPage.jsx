@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { API_BASE_URL } from '../api/config.js';
 
 export default function LoginPage() {
   const { token, role, login } = useAuth();
@@ -11,39 +12,54 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   if (token) {
     return <Navigate to={role === 'doctor' ? '/doctor' : '/my-appointments'} replace />;
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
 
-    if (!email.trim() || !password.trim()) {
-      setError('Email and password are required.');
-      return;
+    try {
+      const endpoint =
+        mode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register';
+      const payload =
+        mode === 'login'
+          ? { email: email.trim(), password }
+          : {
+              name: name.trim(),
+              email: email.trim(),
+              password,
+              phone: phone.trim(),
+            };
+
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || 'Authentication failed.');
+      }
+
+      login({
+        user: data.user,
+        token: data.token,
+        role: data.user.role,
+      });
+
+      navigate(data.user.role === 'doctor' ? '/doctor' : '/my-appointments');
+    } catch (err) {
+      setError(err.message || 'Unable to authenticate. Please try again.');
+    } finally {
+      setLoading(false);
     }
-
-    if (mode === 'register' && (!name.trim() || !/^\d{10}$/.test(phone.trim()))) {
-      setError('Please enter your full name and a valid 10-digit phone number.');
-      return;
-    }
-
-    const demoUser = {
-      name: mode === 'register' ? name.trim() : email.split('@')[0],
-      email: email.trim(),
-      role: 'patient',
-    };
-
-    login({
-      user: demoUser,
-      token: 'task1-local-token',
-      role: demoUser.role,
-    });
-
-    navigate('/my-appointments');
   };
 
   return (
@@ -106,7 +122,7 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="patient@example.com"
+            placeholder="patient@medislot.com"
             required
           />
         </div>
@@ -137,8 +153,12 @@ export default function LoginPage() {
           </div>
         )}
 
-        <button type="submit" className="btn btn-primary">
-          {mode === 'login' ? 'Sign In' : 'Create Patient Account'}
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading
+            ? 'Please wait...'
+            : mode === 'login'
+              ? 'Sign In'
+              : 'Create Patient Account'}
         </button>
       </form>
     </section>
