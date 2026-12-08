@@ -185,17 +185,3 @@ Cache hits average `2.33 ms` compared to `4.33 ms` for cache misses (~46% faster
 Running 3 instances behind a load balancer breaks all three in-process mechanisms because they rely on local instance state rather than stateless design. Each instance's `node-cache` holds an independent copy, so a `PATCH /api/v1/doctors/:id` invalidation on one instance leaves stale data on the other two—replace it with a shared **Redis** cache. Similarly, the in-process `EventEmitter` runs reminders only inside the originating process and loses pending jobs on a crash, so replace it with a durable message queue (**BullMQ/Redis** or **RabbitMQ**) consumed by background workers. For simultaneous bookings hitting two instances at once, `findOne` followed by `create` suffers a TOCTOU race condition; enforce atomicity at the database layer using a **MongoDB partial unique compound index** on `{ doctorId: 1, date: 1, timeSlot: 1 }` (for non-cancelled statuses) so all instances stay completely stateless.
 
 ---
-
-## PDF Report Checklist (`24DCE036_SetB_Report.pdf`)
-
-Include the following screenshots in `24DCE036_SetB_Report.pdf` before uploading to the submission Google Form:
-
-| # | Required Screenshot | How to Capture |
-| :--- | :--- | :--- |
-| 1 | **MyAppointmentsPage** (`AppointmentCard`s + status badges + both filters) | Log in as `patient@medislot.com` on `http://localhost:5173/my-appointments` (cancel one booking so both `Booked` and `Cancelled` badges appear). |
-| 2 | **Postman `201 Created`** (`POST /api/v1/appointments`) | Send a valid booking request with patient Bearer token and available `doctorId`. |
-| 3 | **Postman `409 Conflict`** (double-booked slot) | Re-send the exact same `POST /api/v1/appointments` request (also capture a `400` Mongoose `ValidationError` / `CastError` for Task 4). |
-| 4 | **Vite Build Output + Slow 3G Network Tab** | Screenshot `npm run build` showing `DoctorPanel-*.js` chunk + Chrome DevTools **Network** tab on **Slow 3G** showing the `DoctorPanel` chunk downloads only when opening `/doctor`. |
-| 5 | **Postman `X-Cache: MISS` then `HIT`** | Screenshot the bottom **Response Headers** tab for `GET /api/v1/doctors` showing `X-Cache: MISS` (first call) and `X-Cache: HIT` (second call). |
-| 6 | **Backend Console Log (Async Reminder)** | Screenshot the terminal running `node server.js` showing `[POST] /api/v1/appointments 201 ... ms` logged **before** `[REMINDER] done`. |
-| 7 | **MongoDB Compass Saved Appointment** | Screenshot `medislot` → `appointments` in MongoDB Compass showing a saved `Appointment` document. |
