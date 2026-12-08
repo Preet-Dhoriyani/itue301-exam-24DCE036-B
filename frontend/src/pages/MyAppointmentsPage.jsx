@@ -47,6 +47,13 @@ export default function MyAppointmentsPage() {
           return;
         }
 
+        if (res.status === 403) {
+          if (active) {
+            setError('Access restricted: My Appointments is available for patient accounts only.');
+          }
+          return;
+        }
+
         if (!res.ok) {
           throw new Error('Unable to load your appointments. Please try again.');
         }

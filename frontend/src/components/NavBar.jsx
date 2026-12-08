@@ -14,7 +14,10 @@ export default function NavBar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <Link to={token ? '/my-appointments' : '/'} className="brand">
+        <Link
+          to={token ? (role === 'doctor' ? '/doctor' : '/my-appointments') : '/'}
+          className="brand"
+        >
           <span className="brand-dot" />
           <span>MediSlot</span>
         </Link>
@@ -29,20 +32,24 @@ export default function NavBar() {
             </Link>
           ) : (
             <>
-              <Link
-                to="/book"
-                className={location.pathname === '/book' ? 'nav-link active' : 'nav-link'}
-              >
-                Book Appointment
-              </Link>
-              <Link
-                to="/my-appointments"
-                className={
-                  location.pathname === '/my-appointments' ? 'nav-link active' : 'nav-link'
-                }
-              >
-                My Appointments
-              </Link>
+              {role === 'patient' && (
+                <>
+                  <Link
+                    to="/book"
+                    className={location.pathname === '/book' ? 'nav-link active' : 'nav-link'}
+                  >
+                    Book Appointment
+                  </Link>
+                  <Link
+                    to="/my-appointments"
+                    className={
+                      location.pathname === '/my-appointments' ? 'nav-link active' : 'nav-link'
+                    }
+                  >
+                    My Appointments
+                  </Link>
+                </>
+              )}
               {role === 'doctor' && (
                 <Link
                   to="/doctor"
